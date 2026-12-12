@@ -114,7 +114,7 @@ playwright install chromium
 python -m pytest
 ```
 
-There are 151 tests, and they run on every pull request. They never contact the real buoys: readings are made up, and the clock is set by the test. That makes it possible to test a storm on a calm day. The page is tested in a real browser, and the database tests use a real PostgreSQL.
+There are about 160 tests, and they run on every pull request. They never contact the real buoys: readings are made up, and the clock is set by the test. That makes it possible to test a storm on a calm day. The page is tested in a real browser, and the database tests use a real PostgreSQL.
 
 ## Tech stack
 
