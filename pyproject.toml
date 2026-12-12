@@ -24,6 +24,12 @@ packages = ["buoywatch"]
 [tool.setuptools.package-data]
 buoywatch = ["schema.sql"]
 
+[tool.vercel]
+entrypoint = "buoywatch.api:app"
+
+[tool.vercel.fastapi.static]
+cdn = true  # the page's files skip our code, which only adds headers to /api/ answers
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
