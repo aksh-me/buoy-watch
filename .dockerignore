@@ -1,0 +1,5 @@
+# Send only what the image needs, so a local .env can never end up inside it.
+*
+!pyproject.toml
+!buoywatch
+**/__pycache__
