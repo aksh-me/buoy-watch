@@ -5,6 +5,7 @@ const NEWFOUNDLAND = new Intl.DateTimeFormat("en-CA", {
   year: "numeric",
   month: "long",
   day: "numeric",
+  weekday: "short",
   hour: "numeric",
   minute: "2-digit",
   hourCycle: "h23",
@@ -48,26 +49,31 @@ export const kmh = (metresPerSecond) => Math.round(metresPerSecond * 3.6);
 // Where the wind comes from, as one of 16 points.
 export const compass = (degrees) => COMPASS[Math.round(degrees / 22.5) % 16];
 
-function parts(time) {
+export function localParts(time) {
   const found = NEWFOUNDLAND.formatToParts(new Date(time)).map((p) => [p.type, p.value]);
-  const { year, month, day, hour, minute } = Object.fromEntries(found);
+  const { year, month, day, weekday, hour, minute } = Object.fromEntries(found);
   return {
     clock: `${hour % 12 || 12}:${minute} ${hour < 12 ? "a.m." : "p.m."}`,
     date: `${day} ${month} ${year}`,
+    shortDate: `${day} ${month.slice(0, 3)}`,
+    weekday: weekday.slice(0, 3),
+    day: Number(day),
+    hour: Number(hour),
+    minute: Number(minute),
   };
 }
 
-const isToday = (time, now) => parts(time).date === parts(now).date;
+const isToday = (time, now) => localParts(time).date === localParts(now).date;
 
 // "2:30 a.m.", with the date when it isn't from today.
 export function localTime(time, now) {
-  const { clock, date } = parts(time);
+  const { clock, date } = localParts(time);
   return isToday(time, now) ? clock : `${clock} on ${date}`;
 }
 
 // "2:30 a.m." or, for older readings, only the date.
 export function since(time, now) {
-  return isToday(time, now) ? parts(time).clock : parts(time).date;
+  return isToday(time, now) ? localParts(time).clock : localParts(time).date;
 }
 
 // "a.m." already ends with a full stop.

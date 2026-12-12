@@ -11,6 +11,7 @@
   --muted: #586873;
   --line: #dfe5e9;
   --accent: #0b6e99;
+  --air: #c2571a;
   --tint: #eaf3f7;
   --ok: #1b7a55;
   --rough: #a86200;
@@ -65,19 +66,19 @@ nav a:hover { color: var(--ink); text-decoration: underline; }
 .lead { min-height: 10rem; }
 h1 { font-size: clamp(2rem, 3.4vw + 0.8rem, 2.75rem); line-height: 1.08; letter-spacing: -0.028em; text-wrap: balance; }
 #sentence { margin-top: 0.9rem; font-size: 1.125rem; color: var(--body); max-width: 48ch; text-wrap: pretty; }
-#retry { margin-top: 1.25rem; padding: 0.6rem 1.1rem; border-radius: 7px; background: var(--accent); color: #fff; font-weight: 600; }
-#retry:hover { background: #095a7e; }
+.action { margin-top: 1.25rem; padding: 0.6rem 1.1rem; border-radius: 7px; background: var(--accent); color: #fff; font-weight: 600; }
+.action:hover { background: #095a7e; }
 
 table { width: 100%; border-collapse: collapse; }
 /* Room for four buoys while they load. */
-tbody:empty::after { content: ""; display: block; height: 18rem; }
+#buoys tbody:empty::after { content: ""; display: block; height: 18rem; }
 th { padding: 0 0 0.5rem 0.75rem; border-bottom: 1px solid var(--ink); color: var(--muted); font-size: 0.85rem; font-weight: 500; text-align: right; }
 td { padding: 0.75rem 0 0.75rem 0.75rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 th:first-child, td:first-child { padding-left: 0.6rem; text-align: left; }
 th:last-child, td:last-child { padding-right: 0.6rem; }
-tbody tr { cursor: pointer; }
-tbody tr:hover { background: #f6f9fa; }
-tbody tr.selected { background: var(--tint); }
+#buoys tbody tr { cursor: pointer; }
+#buoys tbody tr:hover { background: #f6f9fa; }
+#buoys tbody tr.selected { background: var(--tint); }
 td button { font-weight: 600; }
 td small { display: block; color: var(--muted); font-size: 0.85rem; }
 .none { color: var(--muted); }
@@ -90,6 +91,43 @@ td small { display: block; color: var(--muted); font-size: 0.85rem; }
 .silent { color: var(--silent); }
 .level { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; }
 .arrow svg { display: inline; width: 0.85rem; height: 0.85rem; margin-left: 0.35rem; vertical-align: -0.1em; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* --- charts --- */
+
+#history { border-top: 1px solid var(--line); padding-block: 2.4rem 3rem; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; margin-bottom: 1.6rem; }
+.ranges { display: flex; margin-left: auto; padding: 2px; border: 1px solid var(--line); border-radius: 8px; }
+.ranges button { padding: 0.35rem 0.75rem; border-radius: 6px; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+.ranges button:hover { color: var(--ink); }
+.ranges button[aria-pressed="true"] { background: #e8eef2; color: var(--ink); }
+
+/* While new readings load, the old charts stay in place so nothing jumps. */
+[data-part="charts"] { display: grid; gap: 2.25rem; transition: opacity 0.15s; }
+[data-part="charts"][hidden] { display: none; }
+[data-part="charts"]:empty { min-height: 47rem; }
+.loading [data-part="charts"] { opacity: 0.45; }
+
+figure { min-width: 0; }
+figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; min-height: 1.5rem; margin-bottom: 0.5rem; }
+.readout { display: flex; flex-wrap: wrap; gap: 0 0.9rem; color: var(--muted); }
+.readout strong { color: var(--ink); }
+.readout i { display: inline-block; width: 0.8rem; height: 2px; margin-right: 0.4rem; vertical-align: middle; }
+.plot { cursor: crosshair; touch-action: pan-y; }
+.plot svg { display: block; }
+.plot text { font-size: 13px; fill: var(--muted); }
+.plot .base { stroke: var(--muted); opacity: 0.55; }
+.plot .limit { stroke: var(--line); stroke-width: 1.5; }
+.plot .area { opacity: 0.09; }
+.plot .line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.pointer line { stroke: var(--ink); }
+.pointer circle { stroke: #fff; stroke-width: 2; }
+
+details { margin-top: 1.75rem; }
+summary { width: fit-content; color: var(--accent); font-weight: 500; cursor: pointer; }
+.scroll { max-height: 24rem; margin-top: 0.75rem; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.scroll table { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.scroll th { position: sticky; top: 0; padding: 0.6rem 0.75rem; background: #fff; white-space: nowrap; }
+.scroll td { padding: 0.4rem 0.75rem; }
 
 /* --- about --- */
 
@@ -114,15 +152,22 @@ footer strong { color: var(--ink); }
 @media (max-width: 40rem) {
   #conditions { padding-top: 1.6rem; }
   #measured { margin-left: 0; width: 100%; }
-  table, tbody { display: block; }
-  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  tbody { border-top: 1px solid var(--ink); }
-  tbody tr { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 0.5rem 0.75rem; padding: 0.8rem 0.6rem; border-bottom: 1px solid var(--line); }
-  td, td:first-child, td:last-child { padding: 0; border: 0; text-align: left; white-space: normal; }
-  td:first-child { grid-column: span 2; }
-  td:nth-child(2) { justify-self: end; white-space: nowrap; }
-  td[colspan] { grid-column: 1 / -1; }
-  td:nth-child(n + 3)[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.85rem; }
+  /* The time gets a line of its own, always kept free, so pointing never moves the chart. */
+  figcaption { justify-content: start; align-content: start; min-height: 3rem; }
+  figcaption > strong { margin-right: auto; }
+  .readout { display: contents; }
+  .readout time { order: 1; width: 100%; }
+  .ranges { margin-left: 0; width: 100%; }
+  .ranges button { flex: 1; padding-inline: 0.25rem; }
+  #buoys, #buoys tbody { display: block; }
+  #buoys thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #buoys tbody { border-top: 1px solid var(--ink); }
+  #buoys tbody tr { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 0.5rem 0.75rem; padding: 0.8rem 0.6rem; border-bottom: 1px solid var(--line); }
+  #buoys td { padding: 0; border: 0; text-align: left; white-space: normal; }
+  #buoys td:first-child { grid-column: span 2; }
+  #buoys td:nth-child(2) { justify-self: end; white-space: nowrap; }
+  #buoys td[colspan] { grid-column: 1 / -1; }
+  #buoys td:nth-child(n + 3)[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.85rem; }
   #meanings div { grid-template-columns: 1fr; }
 }
 
