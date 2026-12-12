@@ -550,3 +550,9 @@ def test_the_table_fits_beside_the_map(site, width):
     page.clock.run_for(5 * 60 * 60 * 1000)  # now every row has its longest words
     expect(row(page, "St. John's")).to_contain_text("Updates delayed")
     assert column.evaluate(fits)
+
+
+def test_about_says_the_wind_limits_are_rounded(site):
+    page = site.open()
+    expect(page.locator("#meanings")).to_contain_text("under about 37 km/h")
+    expect(page.locator("#meanings")).to_contain_text("is about 63 km/h")
