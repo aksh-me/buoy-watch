@@ -53,8 +53,8 @@ function render() {
   const [headline, sentence] = words(buoy);
   const measured = buoy.last_reading_at && localTime(buoy.last_reading_at, Date.now());
 
-  $("headline").textContent = headline;
-  $("sentence").textContent = sentence;
+  setText($("headline"), headline);
+  setText($("sentence"), sentence);
   $("measured").textContent = measured ? `Measured ${measured}` : "";
   $("retry").hidden = true;
   $("buoys").hidden = false;
@@ -105,6 +105,11 @@ function renderCharts() {
   if (inputs.every((input, i) => input === drawn[i])) return;
   drawn = inputs;
   drawCharts($("history"), ...inputs);
+}
+
+// Unchanged text is left alone, so screen readers don't read it out again every minute.
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
 }
 
 function setBar(bar, text, level) {

@@ -68,14 +68,14 @@ Before writing code, I looked at a year of readings. They were messier than expe
 | What the data does | What the site does |
 |---|---|
 | **False spikes.** On 2 May 2026 the wind at St. John's read 6, then 89, then 6 km/h, half an hour apart | Two readings within 3 hours must agree before the sea state goes up |
-| **Says "no data" when there is some.** Asking only for the newest readings can wrongly return nothing | Always asks for at least 48 hours and skips what it already has |
+| **Says "no data" when there is some.** Asking only for the newest readings can wrongly return nothing | Always asks for at least 48 hours, and replaces what it already has |
 | **Repeats.** Holyrood sent 124 times more than once in a year | One row per buoy and time, so a repeat replaces itself |
 | **Broken sensors.** Holyrood's water temperature has been blank since October 2023 | Shows "No reading" and keeps the rest |
 | **Buoys go silent.** Red Island Shoal stopped on 23 January 2026 | "Not reporting" after 4 hours, with no old numbers |
 
 ### Why two readings must agree
 
-With single readings, the red warning would have switched on **156 times** in a year at St. John's. With two that agree, it's **53**. One false spike can't raise the alarm, and one calmer reading in the middle of a storm can't cancel it. The cost is that a real storm is confirmed one reading later: 30 minutes, or an hour at Holyrood.
+With single readings, the red warning would have switched on **156 times** in a year at St. John's. With two that agree, it's **53**. One false spike can't raise the alarm. The page says "Possibly rough" until a second reading confirms it. One calmer reading in the middle of a storm can't cancel the warning either. The cost is that a real storm is confirmed one reading later: 30 minutes, or an hour at Holyrood.
 
 ### Is the buoy quiet, or is it us?
 

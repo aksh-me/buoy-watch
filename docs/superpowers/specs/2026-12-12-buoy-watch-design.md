@@ -136,7 +136,7 @@ These rules live in one small Python module with no database or web code, and ta
 | Settled | **both** values are known and below the rough limits |
 | Unknown | one or both are missing, and nothing known reaches a limit |
 
-**The sea state shown: two readings must agree.** Look at the readings from the 3 hours up to the latest one. The sea state is the highest level that at least two of them reached. From highest to lowest, the levels are very rough, rough, settled, unknown. If there is only one reading in that time, use its level. If the answer is settled but the latest reading is unknown, show unknown, because we never say "Settled" without both values.
+**The sea state shown: two readings must agree.** Look at the readings from the 3 hours up to the latest one. The sea state is the highest level that at least two of them reached. From highest to lowest, the levels are very rough, rough, settled, unknown. If there is only one reading in that time, use its level. If nothing rough is agreed, show settled only when the latest reading itself is settled, otherwise unknown. So we never say "Settled" without both values, or beside one rough reading that isn't confirmed yet. That last case has the headline "Possibly rough off St. John's". (Changed after the final review: the first version said "Settled" there.)
 
 This does two jobs. A single false spike can't raise the warning, and the warning doesn't vanish because one reading dipped just under the limit. Over the past year at St. John's, it cuts the number of times the red bar appears from 156 to 53. The cost is that a real storm is confirmed one reading later: 30 minutes, or an hour at Holyrood.
 
@@ -160,6 +160,7 @@ Only a reporting buoy gets a sea state, a red warning or current values. For any
 | Rough, waves only | Rough off St. John's | Waves are 3.7 m, even though the wind is only 11 km/h. ("even though … only" when wind is under 20 km/h; otherwise "with wind at 25 km/h") |
 | Rough, wind only | Rough on the south coast | Wind is 54 km/h, gusting to 71. Waves are 1.1 m. |
 | Very rough, both | Very rough off St. John's | Waves are 8.5 m and the wind is 64 km/h, gusting to 79. |
+| Unknown, newest reading rough | Possibly rough at Holyrood | Waves are 2.6 m. There is no wind reading. The newest reading is rougher, and we're waiting for the next one to confirm it. |
 | Unknown | No full reading from Holyrood | Waves are 0.9 m. There is no wind reading. |
 | Not reporting | Red Island Shoal has stopped reporting | The last reading came in on 23 January 2026, so conditions there are unknown. |
 | Updates delayed | Waiting for new readings from St. John's | The last reading we have is from 2:30 a.m. |
