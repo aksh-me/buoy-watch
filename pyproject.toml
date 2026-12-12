@@ -28,7 +28,10 @@ buoywatch = ["schema.sql"]
 testpaths = ["tests"]
 pythonpath = ["."]
 # The test tools ask for a newer httpx. It's only advice, and the tests work without it.
-filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+    "ignore:Session-scoped fixtures defined as instance methods",  # from the browser test plugin
+]
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,131 @@
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("fonts/schibsted-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --ink: #13212b;
+  --body: #34454f;
+  --muted: #586873;
+  --line: #dfe5e9;
+  --accent: #0b6e99;
+  --tint: #eaf3f7;
+  --ok: #1b7a55;
+  --rough: #a86200;
+  --very-rough: #b42318;
+  --silent: #66757f;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html { scroll-behavior: smooth; accent-color: var(--accent); }
+
+body {
+  font: 400 1rem/1.5 "Schibsted Grotesk", system-ui, sans-serif;
+  color: var(--ink);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--ink); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+a { color: var(--accent); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.wrap { max-width: 75rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
+
+/* Read aloud by screen readers, not shown. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* --- top of the page --- */
+
+header { border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.75rem; min-height: 3.9rem; padding-block: 0.75rem; }
+header strong { font-size: 1.125rem; letter-spacing: -0.01em; }
+nav { display: flex; gap: 1.25rem; }
+nav a { color: var(--muted); font-weight: 500; text-decoration: none; }
+nav a:hover { color: var(--ink); text-decoration: underline; }
+#measured { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
+
+#warning { background: var(--very-rough); color: #fff; font-weight: 600; }
+#warning p { display: flex; align-items: center; gap: 0.6rem; padding-block: 0.7rem; }
+#warning .icon { color: inherit; }
+#notice { background: var(--tint); }
+#notice p { padding-block: 0.6rem; }
+
+/* --- conditions --- */
+
+#conditions { padding-block: 2.4rem 3rem; max-width: 46rem; }
+/* Room for the longest words, so the table doesn't jump when the buoy changes. */
+.lead { min-height: 10rem; }
+h1 { font-size: clamp(2rem, 3.4vw + 0.8rem, 2.75rem); line-height: 1.08; letter-spacing: -0.028em; text-wrap: balance; }
+#sentence { margin-top: 0.9rem; font-size: 1.125rem; color: var(--body); max-width: 48ch; text-wrap: pretty; }
+#retry { margin-top: 1.25rem; padding: 0.6rem 1.1rem; border-radius: 7px; background: var(--accent); color: #fff; font-weight: 600; }
+#retry:hover { background: #095a7e; }
+
+table { width: 100%; border-collapse: collapse; }
+/* Room for four buoys while they load. */
+tbody:empty::after { content: ""; display: block; height: 18rem; }
+th { padding: 0 0 0.5rem 0.75rem; border-bottom: 1px solid var(--ink); color: var(--muted); font-size: 0.85rem; font-weight: 500; text-align: right; }
+td { padding: 0.75rem 0 0.75rem 0.75rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { padding-left: 0.6rem; text-align: left; }
+th:last-child, td:last-child { padding-right: 0.6rem; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #f6f9fa; }
+tbody tr.selected { background: var(--tint); }
+td button { font-weight: 600; }
+td small { display: block; color: var(--muted); font-size: 0.85rem; }
+.none { color: var(--muted); }
+
+.icon { display: inline-flex; flex: none; width: 0.85rem; height: 0.85rem; }
+.icon svg { width: 100%; height: 100%; }
+.ok { color: var(--ok); }
+.rough { color: var(--rough); }
+.very-rough { color: var(--very-rough); }
+.silent { color: var(--silent); }
+.level { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; }
+.arrow svg { display: inline; width: 0.85rem; height: 0.85rem; margin-left: 0.35rem; vertical-align: -0.1em; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* --- about --- */
+
+#about { border-top: 1px solid var(--line); padding-block: 2.4rem 3rem; }
+h2 { font-size: 1.5rem; letter-spacing: -0.015em; }
+h3 { font-size: 1.05rem; margin-top: 1.75rem; }
+h3 + p, h3 + dl { margin-top: 0.4rem; }
+.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); column-gap: 4rem; }
+.about p { color: var(--body); max-width: 65ch; text-wrap: pretty; }
+.about p + p { margin-top: 0.8rem; }
+#meanings div { display: grid; grid-template-columns: 9.75rem 1fr; gap: 0.25rem 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--line); }
+#meanings dt { display: flex; align-items: center; align-self: start; gap: 0.5rem; font-weight: 600; }
+#meanings dd { color: var(--body); }
+
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 0.75rem 3rem; padding-block: 1.5rem 2.25rem; }
+footer p { max-width: 58ch; }
+footer strong { color: var(--ink); }
+
+/* --- phones: each buoy becomes a small block instead of a squeezed row --- */
+
+@media (max-width: 40rem) {
+  #conditions { padding-top: 1.6rem; }
+  #measured { margin-left: 0; width: 100%; }
+  table, tbody { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody { border-top: 1px solid var(--ink); }
+  tbody tr { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 0.5rem 0.75rem; padding: 0.8rem 0.6rem; border-bottom: 1px solid var(--line); }
+  td, td:first-child, td:last-child { padding: 0; border: 0; text-align: left; white-space: normal; }
+  td:first-child { grid-column: span 2; }
+  td:nth-child(2) { justify-self: end; white-space: nowrap; }
+  td[colspan] { grid-column: 1 / -1; }
+  td:nth-child(n + 3)[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.85rem; }
+  #meanings div { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

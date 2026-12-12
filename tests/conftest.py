@@ -1,4 +1,7 @@
 import os
+from copy import deepcopy
+from pathlib import Path
+from urllib.parse import urlsplit
 
 import psycopg
 import pytest
@@ -6,6 +9,8 @@ from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from buoywatch import store
+from buoywatch.api import AllBuoys
+from tests.helpers import ALL_BUOYS, NOW
 
 DEFAULT_URL = "postgresql://postgres:postgres@127.0.0.1:5432/buoywatch_test"
 
@@ -31,3 +36,45 @@ def conn(database_url):
         store.ensure_schema(connection)
         connection.execute("TRUNCATE readings, collector_runs")
         yield connection
+
+
+class Site:
+    """The page in a real browser, with made-up API answers and no internet."""
+
+    ADDRESS = "http://buoywatch.test"
+    WEB = Path(__file__).parent.parent / "web"
+
+    def __init__(self, page):
+        self.page = page
+        self.all_buoys = deepcopy(ALL_BUOYS)
+        self.api_works = True
+        self.problems = []
+        page.on("pageerror", lambda error: self.problems.append(str(error)))
+        page.route("**/*", self._answer)
+        page.clock.install(time=NOW)
+
+    def buoy(self, buoy_id):
+        return next(b for b in self.all_buoys["buoys"] if b["id"] == buoy_id)
+
+    def open(self):
+        self.page.goto(self.ADDRESS)
+        return self.page
+
+    def _answer(self, route):
+        url = urlsplit(route.request.url)
+        if not route.request.url.startswith(self.ADDRESS):
+            route.abort()
+        elif not url.path.startswith("/api/"):
+            route.fulfill(path=self.WEB / (url.path.strip("/") or "index.html"))
+        elif not self.api_works:
+            route.fulfill(status=503, json={"detail": "Readings are unavailable right now."})
+        else:
+            AllBuoys.model_validate(self.all_buoys)  # the made-up answer must match the real API
+            route.fulfill(json=self.all_buoys)
+
+
+@pytest.fixture
+def site(page):
+    site = Site(page)
+    yield site
+    assert site.problems == []
