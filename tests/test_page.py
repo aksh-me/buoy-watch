@@ -3,7 +3,9 @@
 import re
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import Error, expect
+
+from tests.helpers import empty
 
 FORECAST = "https://weather.gc.ca/marine/region_e.html?mapID=14"
 
@@ -26,7 +28,7 @@ def test_starts_with_st_johns(site):
     sentence = page.get_by_text("Waves are 3.7 m, even though the wind is only 11 km/h.")
     expect(sentence).to_be_visible()
     expect(page.get_by_text("Measured 12:30 a.m.", exact=True)).to_be_visible()
-    expect(page.locator("tbody").get_by_role("row")).to_have_count(4)
+    expect(page.locator("#buoys tbody").get_by_role("row")).to_have_count(4)
     st_johns = row(page, "St. John's")
     for text in ("Rough", "3.7 m", "11 km/h", "from WSW", "3.4 °C"):
         expect(st_johns).to_contain_text(text)
@@ -144,6 +146,7 @@ def test_readings_over_four_hours_old_are_taken_down(site):
     expect(headline(page)).to_have_text("Waiting for new readings from St. John's")
     expect(page.get_by_text("The last reading we have is from 12:30 a.m.")).to_be_visible()
     expect(page.get_by_text("Very rough seas")).to_have_count(0)
+    expect(page.get_by_text("Latest")).to_have_count(0)
     assert not re.search(r"\d\s*(m|km/h|°C)\b", row(page, "St. John's").inner_text())
 
 
@@ -172,3 +175,200 @@ def test_text_from_the_api_is_never_run_as_code(site):
     site.buoy("st-johns")["headline"] = "<img src=x onerror=alert(1)>"
     page = site.open()
     expect(headline(page)).to_have_text("<img src=x onerror=alert(1)>")
+
+
+# --- charts ---
+
+
+def charts(page):
+    return page.get_by_role("figure")
+
+
+def chart(page, title):
+    return charts(page).filter(has_text=title)
+
+
+def plot(page, title):
+    return chart(page, title).get_by_role("slider")
+
+
+def line_pieces(page, name):
+    """How many separate pieces a line is drawn in."""
+    return page.locator(f"[data-line={name}]").get_attribute("d").count("M")
+
+
+def test_three_charts_for_the_chosen_buoy(site):
+    page = site.open()
+    expect(page.get_by_role("heading", name="Readings from St. John's")).to_be_visible()
+    expect(charts(page)).to_have_count(3)
+    expect(chart(page, "Wave height")).to_contain_text("Latest 3.7 m")
+    expect(chart(page, "Wind speed")).to_contain_text("Latest 11 km/h")
+    expect(chart(page, "Temperature")).to_contain_text("Air 1.5 °C")
+    expect(chart(page, "Temperature")).to_contain_text("Water 3.4 °C")
+
+
+def test_the_note_says_what_each_point_is(site):
+    page = site.open()
+    for button, note in [
+        ("24 hours", "Every reading"),
+        ("3 days", "Highest in each hour"),
+        ("7 days", "Highest in each 3 hours"),
+        ("30 days", "Highest in each 12 hours"),
+    ]:
+        page.get_by_role("button", name=button).click()
+        expect(page.get_by_text(note, exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name=button)).to_have_attribute("aria-pressed", "true")
+
+
+def test_an_empty_group_is_a_gap_in_the_line(site):
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    assert line_pieces(page, "wave_height_m") == 1
+    site.changes["holyrood"] = lambda point, number: number == 20 and empty(point)
+    page.get_by_role("button", name="Holyrood").click()
+    expect(page.get_by_role("heading", name="Readings from Holyrood")).to_be_visible()
+    assert line_pieces(page, "wave_height_m") == 2
+
+
+def test_a_long_pause_is_a_gap_when_every_reading_is_shown(site):
+    def pause(point, number):
+        if "2026-12-11T12:00:00Z" < point["time"] < "2026-12-11T14:31:00Z":
+            point["time"] = "2026-12-11T12:00:00Z"  # no reading came in between
+
+    site.changes["st-johns"] = pause
+    page = site.open()
+    page.get_by_role("button", name="24 hours").click()
+    expect(page.get_by_text("Every reading", exact=True)).to_be_visible()
+    assert line_pieces(page, "wave_height_m") == 2
+
+
+def test_pointing_at_one_chart_shows_that_time_on_all_three(site):
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    plot(page, "Wave height").hover()
+    times = charts(page).locator("time")
+    expect(times).to_have_count(3)
+    assert len(set(times.all_inner_texts())) == 1
+    assert re.search(r"\d+:30 [ap]\.m\. to \d+:30 [ap]\.m\.", times.first.inner_text())
+    expect(chart(page, "Wave height")).to_contain_text(re.compile(r"tallest \d\.\d m"))
+    expect(chart(page, "Wind speed")).to_contain_text(re.compile(r"gusts \d+ km/h"))
+    page.mouse.move(0, 0)
+    expect(times).to_have_count(0)
+
+
+def test_arrow_keys_move_the_pointer(site):
+    page = site.open()
+    waves = plot(page, "Wave height")
+    waves.focus()
+    page.keyboard.press("ArrowLeft")
+    first = charts(page).locator("time").first.inner_text()
+    page.keyboard.press("ArrowLeft")
+    earlier = charts(page).locator("time").first.inner_text()
+    assert earlier != first
+    page.keyboard.press("ArrowRight")
+    expect(charts(page).locator("time").first).to_have_text(first)
+    expect(waves).to_have_attribute("aria-valuetext", re.compile(re.escape(first)))
+
+
+def test_charts_can_be_read_as_a_table(site):
+    page = site.open()
+    page.get_by_text("Show as a table").click()
+    table = page.get_by_role("table", name="Readings")
+    expect(table.get_by_role("columnheader")).to_have_text(
+        ["Time", "Waves (m)", "Tallest wave (m)", "Wind (km/h)", "Gusts (km/h)", "Air (°C)",
+         "Water (°C)"]
+    )  # fmt: skip
+    newest = table.locator("tbody").get_by_role("row").first
+    expect(newest).to_contain_text("12:30 a.m.")
+    expect(newest).to_contain_text("3.7")
+    expect(newest).to_contain_text("11")
+
+
+def test_a_silent_buoy_says_when_it_last_reported(site):
+    page = site.open()
+    page.get_by_role("button", name="Red Island Shoal").click()
+    message = "No readings in this period. The last one was on 23 January 2026."
+    expect(page.get_by_text(message)).to_be_visible()
+    expect(charts(page)).to_have_count(0)
+    expect(page.get_by_text("Show as a table")).to_be_hidden()
+    page.get_by_role("button", name="St. John's").click()
+    expect(charts(page)).to_have_count(3)
+
+
+def test_a_missing_sensor_leaves_the_rest_of_the_chart(site):
+    site.changes["holyrood"] = lambda point, number: point.update(water_temp_c=None)
+    page = site.open()
+    page.get_by_role("button", name="Holyrood").click()
+    expect(chart(page, "Temperature")).to_contain_text("Water no reading")
+    assert line_pieces(page, "air_temp_c") == 1
+
+
+def test_a_late_answer_never_replaces_a_newer_choice(site):
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    site.held["holyrood"] = None
+    with page.expect_request("**/holyrood/readings*"):
+        page.get_by_role("button", name="Holyrood").click()
+    page.get_by_role("button", name="MAMKA").click()
+    mamka = page.get_by_role("heading", name="Readings from MAMKA")
+    expect(mamka).to_be_visible()
+    try:
+        site.held["holyrood"]()
+    except Error:
+        pass  # the browser had already cancelled it, which is the point
+    page.wait_for_timeout(300)
+    expect(mamka).to_be_visible()
+
+
+def test_charts_that_fail_to_load_say_so(site):
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    site.broken.add("holyrood")
+    page.get_by_role("button", name="Holyrood").click()
+    message = page.get_by_text("We couldn't load the charts for Holyrood.")
+    expect(message).to_be_visible()
+    expect(charts(page)).to_have_count(0)
+    site.broken.clear()
+    page.get_by_role("button", name="Try again").click()
+    expect(page.get_by_role("heading", name="Readings from Holyrood")).to_be_visible()
+    expect(message).to_be_hidden()
+
+
+@pytest.mark.browser_context_args(viewport={"width": 360, "height": 740})
+def test_labels_fit_on_a_small_phone(site):
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    for label in page.locator("figure svg text").all():
+        box = label.bounding_box()
+        assert 0 <= box["x"] and box["x"] + box["width"] <= 360 - 16, label.inner_html()
+    expect(chart(page, "Wave height").get_by_text("Very rough")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") == 360
+
+
+def test_side_labels_never_cover_the_lines_or_each_other(site):
+    site.changes["st-johns"] = lambda point, number: point.update(
+        air_temp_c=-3.0 if number < 20 else 0.2, water_temp_c=0.5
+    )
+    st_johns = next(b for b in site.all_buoys["buoys"] if b["id"] == "st-johns")
+    st_johns["latest"].update(air_temp_c=0.2, water_temp_c=0.5)
+    page = site.open()
+    temperature = chart(page, "Temperature").locator("svg")
+    line_end = temperature.locator("[data-line=air_temp_c]").bounding_box()
+    boxes = []
+    for word in ["Water", "Air", "0 °C"]:
+        boxes.append(temperature.get_by_text(word, exact=True).bounding_box())
+        assert boxes[-1]["x"] >= line_end["x"] + line_end["width"], word
+    boxes.sort(key=lambda box: box["y"])
+    for upper, lower in zip(boxes, boxes[1:], strict=False):
+        assert upper["y"] + upper["height"] <= lower["y"] + 1
+
+
+@pytest.mark.browser_context_args(viewport={"width": 360, "height": 740})
+def test_pointing_never_moves_the_chart_on_a_phone(site):
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    for title in ["Wave height", "Wind speed", "Temperature"]:
+        before = plot(page, title).evaluate("e => e.getBoundingClientRect().top + scrollY")
+        plot(page, title).hover()
+        expect(charts(page).locator("time")).to_have_count(3)
+        assert plot(page, title).evaluate("e => e.getBoundingClientRect().top + scrollY") == before

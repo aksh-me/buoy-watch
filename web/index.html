@@ -30,7 +30,7 @@
         <div class="lead" aria-live="polite">
           <h1 id="headline">Loading the latest readings</h1>
           <p id="sentence"></p>
-          <button id="retry" type="button" hidden>Try again</button>
+          <button id="retry" class="action" type="button" hidden>Try again</button>
         </div>
 
         <!-- The roles look doubled, but phones show this table as a list,
@@ -48,6 +48,28 @@
           <tbody role="rowgroup"></tbody>
         </table>
         <noscript><p>This page needs JavaScript to show the readings.</p></noscript>
+      </section>
+
+      <section id="history">
+        <div class="bar">
+          <h2 data-part="title">Readings</h2>
+          <span data-part="note" class="none"></span>
+          <div class="ranges" role="group" aria-label="Time range">
+            <button type="button" data-range="24h">24 hours</button>
+            <button type="button" data-range="3d">3 days</button>
+            <button type="button" data-range="7d">7 days</button>
+            <button type="button" data-range="30d">30 days</button>
+          </div>
+        </div>
+        <p data-part="message" role="status"></p>
+        <button id="retry-charts" class="action" type="button" hidden>Try again</button>
+        <div data-part="charts"></div>
+        <details data-part="table" hidden>
+          <summary>Show as a table</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="Readings, as a table">
+            <table aria-label="Readings"><thead></thead><tbody></tbody></table>
+          </div>
+        </details>
       </section>
 
       <section id="about">
@@ -70,7 +92,7 @@
             <p>Two readings within 3&nbsp;hours have to agree before we call the sea rough. Sensors sometimes send one false spike, and this keeps it from raising a warning. It also means a real storm shows up one reading later.</p>
 
             <h3>What the numbers are</h3>
-            <p>Wave height is the typical wave: the average of the highest third. Some waves will be much taller. Wind is the average speed, and its arrow points where the wind is going.</p>
+            <p>Wave height is the typical wave: the average of the highest third. Some waves will be much taller. Wind is the average speed, and its arrow points where the wind is going. In the longer charts, waves and wind are the highest in each group and temperatures are the average.</p>
 
             <h3>Where they come from</h3>
             <p>The readings come from the Marine Institute, through <a href="https://www.smartatlantic.ca/">SmartAtlantic</a>, under the <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 licence</a>. We check for new ones every 30&nbsp;minutes, remove impossible values and decide the sea state ourselves. They haven't reviewed this site.</p>

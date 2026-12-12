@@ -1,7 +1,7 @@
 import os
 from copy import deepcopy
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import psycopg
 import pytest
@@ -9,8 +9,8 @@ from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from buoywatch import store
-from buoywatch.api import AllBuoys
-from tests.helpers import ALL_BUOYS, NOW
+from buoywatch.api import AllBuoys, History
+from tests.helpers import ALL_BUOYS, NOW, empty, history
 
 DEFAULT_URL = "postgresql://postgres:postgres@127.0.0.1:5432/buoywatch_test"
 
@@ -48,6 +48,10 @@ class Site:
         self.page = page
         self.all_buoys = deepcopy(ALL_BUOYS)
         self.api_works = True
+        # How to change each buoy's made-up history. See history() in helpers.py.
+        self.changes = {"red-island-shoal": lambda point, number: empty(point)}
+        self.broken = set()  # buoys whose history fails to load
+        self.held = {}  # buoys whose history waits until release()
         self.problems = []
         page.on("pageerror", lambda error: self.problems.append(str(error)))
         page.route("**/*", self._answer)
@@ -68,9 +72,24 @@ class Site:
             route.fulfill(path=self.WEB / (url.path.strip("/") or "index.html"))
         elif not self.api_works:
             route.fulfill(status=503, json={"detail": "Readings are unavailable right now."})
+        elif url.path.endswith("/readings"):
+            self._answer_history(route, url)
         else:
             AllBuoys.model_validate(self.all_buoys)  # the made-up answer must match the real API
             route.fulfill(json=self.all_buoys)
+
+    def _answer_history(self, route, url):
+        buoy_id = url.path.split("/")[3]
+        if buoy_id in self.broken:
+            route.fulfill(status=503, json={"detail": "Readings are unavailable right now."})
+            return
+        range_name = parse_qs(url.query)["range"][0]
+        answer = history(buoy_id, range_name, self.changes.get(buoy_id))
+        History.model_validate(answer)
+        if buoy_id in self.held:
+            self.held[buoy_id] = lambda: route.fulfill(json=answer)
+        else:
+            route.fulfill(json=answer)
 
 
 @pytest.fixture

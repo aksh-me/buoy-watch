@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from buoywatch.models import Reading
+from buoywatch.store import RANGES
 
 NOW = datetime(2026, 12, 12, 4, 30, tzinfo=UTC)  # 1:00 a.m. in St. John's
 
@@ -78,3 +79,46 @@ ALL_BUOYS = {
         ),
     ],
 }  # fmt: skip
+
+
+def history(buoy_id, range_name="7d", change=None):
+    """A made-up answer from /api/buoys/{id}/readings, as of NOW.
+
+    `change(point, number)` can edit each point, for example to empty it.
+    """
+    length, group_hours = RANGES[range_name]
+    step = timedelta(hours=group_hours or 0.5)
+    time = NOW - length
+    if group_hours:  # the same fixed groups as the database
+        time -= (time - datetime(2000, 1, 1, tzinfo=UTC)) % step
+
+    points = []
+    while time <= NOW:
+        rise = len(points) % 4
+        point = {
+            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "wave_height_m": 1.0 + rise,
+            "wave_max_m": 2.0 + rise,
+            "wind_speed_ms": 5.0 + rise,
+            "wind_gust_ms": 8.0 + rise,
+            "air_temp_c": -2.0 + rise,
+            "water_temp_c": 3.0,
+        }
+        if change:
+            change(point, len(points))
+        points.append(point)
+        time += step
+    return {
+        "buoy_id": buoy_id,
+        "range": range_name,
+        "start": (NOW - length).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "end": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "group_hours": group_hours,
+        "points": points,
+    }
+
+
+def empty(point):
+    for name in point:
+        if name != "time":
+            point[name] = None

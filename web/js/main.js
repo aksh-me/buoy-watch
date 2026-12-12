@@ -1,10 +1,11 @@
+import { drawCharts } from "./chart.js";
 import { LEVELS, compass, kmh, localTime, sentenceEnd, since } from "./format.js";
 
 const REFRESH_MS = 5 * 60 * 1000;
 const QUIET_MS = 4 * 60 * 60 * 1000; // the same 4 hours as in rules.py
 const FIRST_BUOY = "st-johns";
 
-const state = { answer: null, selected: FIRST_BUOY, refreshFailed: false };
+const state = { answer: null, selected: FIRST_BUOY, range: "7d", refreshFailed: false };
 const $ = (id) => document.getElementById(id);
 
 // Text always goes in as text, never as HTML, so nothing from the API can run as code.
@@ -78,6 +79,20 @@ function render() {
   // Rows are made once and then updated, so a refresh never steals the keyboard's place.
   if (!body.rows.length) body.append(...answer.buoys.map(newRow));
   for (const b of answer.buoys) updateRow(body.querySelector(`[data-buoy="${b.id}"]`), b);
+  renderCharts();
+}
+
+let history = null; // the chart answer we have, if any
+let drawn = []; // what the charts were drawn from
+
+function renderCharts() {
+  if (!history) return;
+  const buoy = state.answer.buoys.find((b) => b.id === history.buoy_id);
+  const inputs = [history, buoy, isCurrent(buoy)];
+  // Drawing again for no reason would take the pointer away from the reader.
+  if (inputs.every((input, i) => input === drawn[i])) return;
+  drawn = inputs;
+  drawCharts($("history"), ...inputs);
 }
 
 function setBar(bar, text, level) {
@@ -142,6 +157,7 @@ function renderFailure() {
   $("sentence").textContent = "The problem may be on our side, or your connection may be down.";
   $("retry").hidden = false;
   $("buoys").hidden = true;
+  $("history").hidden = true;
 }
 
 // --- loading ---
@@ -149,6 +165,55 @@ function renderFailure() {
 function select(id) {
   state.selected = id;
   render();
+  loadCharts();
+}
+
+let chartRequest = null;
+
+async function loadCharts() {
+  const { selected, range } = state;
+  const section = $("history");
+  section.hidden = false;
+  for (const button of section.querySelectorAll("[data-range]")) {
+    button.setAttribute("aria-pressed", button.dataset.range === range);
+  }
+
+  // A slow answer for the last choice must never replace this one.
+  chartRequest?.abort();
+  const request = (chartRequest = new AbortController());
+  const isNewChoice = history?.buoy_id !== selected || history?.range !== range;
+  section.classList.toggle("loading", isNewChoice);
+  let failed = false;
+  try {
+    const response = await fetch(`/api/buoys/${selected}/readings?range=${range}`, {
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
+    });
+    if (!response.ok) throw new Error(`The API answered ${response.status}`);
+    const answer = await response.json();
+    if (request.signal.aborted) return;
+    history = answer;
+  } catch (error) {
+    if (request.signal.aborted) return;
+    console.warn(error);
+    // Charts already showing this choice can stay. Anything else would be mislabelled.
+    failed = isNewChoice;
+  }
+  section.classList.remove("loading");
+  $("retry-charts").hidden = !failed;
+  if (failed) renderChartFailure(selected);
+  else renderCharts();
+}
+
+function renderChartFailure(id) {
+  history = null;
+  drawn = [];
+  const { name } = state.answer.buoys.find((b) => b.id === id);
+  const part = (which) => $("history").querySelector(`[data-part=${which}]`);
+  part("title").textContent = `Readings from ${name}`;
+  part("note").textContent = "";
+  part("message").textContent = `We couldn't load the charts for ${name}.`;
+  part("charts").hidden = true;
+  part("table").hidden = true;
 }
 
 let lastTry = 0;
@@ -164,8 +229,9 @@ async function load() {
     console.warn(error);
     state.refreshFailed = true;
   }
-  if (state.answer) render();
-  else renderFailure();
+  if (!state.answer) return renderFailure();
+  render();
+  loadCharts();
 }
 
 
@@ -173,6 +239,13 @@ for (const entry of document.querySelectorAll("#meanings [data-level]")) {
   entry.querySelector("dt").prepend(icon(entry.dataset.level));
 }
 $("retry").addEventListener("click", load);
+$("retry-charts").addEventListener("click", loadCharts);
+for (const button of document.querySelectorAll("[data-range]")) {
+  button.addEventListener("click", () => {
+    state.range = button.dataset.range;
+    loadCharts();
+  });
+}
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && Date.now() - lastTry >= REFRESH_MS) load();
 });
