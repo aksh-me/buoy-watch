@@ -27,3 +27,14 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Without the collector: checks must never call the real buoy server.
+      - run: docker compose up -d --build --wait db web
+      - run: curl --fail --silent --show-error --output /dev/null http://localhost:8000/
+      - run: curl --fail --silent --show-error http://localhost:8000/api/buoys
+      - if: failure()
+        run: docker compose logs
