@@ -61,12 +61,11 @@ def sea_state(readings: list[Reading]) -> Level:
     recent = [r for r in readings if latest.measured_at - r.measured_at <= AGREE_WITHIN]
     levels = sorted((reading_level(r) for r in recent), reverse=True)
     state = levels[1] if len(levels) > 1 else levels[0]
-    newest = reading_level(latest)
-    # Below rough there is no warning to confirm, so the newest reading decides
-    # whether we know enough to say "settled".
-    if state <= Level.SETTLED and newest <= Level.SETTLED:
-        return newest
-    return state
+    if state >= Level.ROUGH:
+        return state
+    # Nothing rough is confirmed. Only a calm, complete newest reading is "settled":
+    # one rough reading may be a spike or the start of a storm, and we don't know which.
+    return Level.SETTLED if reading_level(latest) == Level.SETTLED else Level.UNKNOWN
 
 
 def reporting(

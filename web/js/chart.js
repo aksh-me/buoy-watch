@@ -108,7 +108,10 @@ function toPoints(data, buoy, current) {
   const group = data.group_hours * HOUR; // 0 when every reading is its own point
   const last = Date.parse(buoy.last_reading_at);
 
-  const points = data.points.map((point) => {
+  let { points } = data;
+  // The line ends at the latest reading, so a group that starts after it has no place.
+  if (group && current) points = points.filter((point) => Date.parse(point.time) <= last);
+  points = points.map((point) => {
     const from = Date.parse(point.time);
     if (!group) return { ...point, at: from, when: stamp(from) };
     // A group sits in its middle. The newest one is only filled up to the last reading.
@@ -139,12 +142,17 @@ function newFigure(chart) {
     <figcaption><strong>${chart.title}</strong><span class="readout"></span></figcaption>
     <div class="plot" tabindex="0" role="slider" aria-label="${chart.title} over time"></div>`;
   const plot = figure.querySelector(".plot");
-  plot.addEventListener("pointermove", (event) => {
+  const follow = (event) => {
     const x = event.clientX - plot.getBoundingClientRect().left;
     const time = view.start + ((x - MARGIN.left) / view.width) * (view.end - view.start);
     point(nearest(time));
+  };
+  plot.addEventListener("pointerdown", follow);
+  plot.addEventListener("pointermove", follow);
+  plot.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch") point(null); // after a tap, the values stay
   });
-  plot.addEventListener("pointerleave", () => point(null));
+  plot.addEventListener("pointercancel", () => point(null)); // the finger was scrolling the page
   plot.addEventListener("blur", () => point(null));
   plot.addEventListener("keydown", (event) => {
     const newest = view.points.length - 1;

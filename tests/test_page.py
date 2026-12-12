@@ -177,6 +177,20 @@ def test_text_from_the_api_is_never_run_as_code(site):
     expect(headline(page)).to_have_text("<img src=x onerror=alert(1)>")
 
 
+def test_screen_readers_hear_the_headline_only_when_it_changes(site):
+    page = site.open()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Rough off St. John's")
+    page.evaluate("""
+      window.changes = 0;
+      new MutationObserver((all) => { changes += all.length; })
+        .observe(document.querySelector("[aria-live]"), { childList: true, subtree: true });
+    """)
+    page.clock.run_for(4 * 60 * 1000)
+    assert page.evaluate("changes") == 0
+    page.locator("#buoys").get_by_role("button", name="MAMKA").click()
+    page.wait_for_function("changes > 0")
+
+
 # --- charts ---
 
 
@@ -268,6 +282,34 @@ def test_arrow_keys_move_the_pointer(site):
     page.keyboard.press("ArrowRight")
     expect(charts(page).locator("time").first).to_have_text(first)
     expect(waves).to_have_attribute("aria-valuetext", re.compile(re.escape(first)))
+
+
+@pytest.mark.browser_context_args(has_touch=True)
+def test_tapping_a_chart_shows_that_time(site):
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    plot(page, "Wave height").tap()
+    expect(charts(page).locator("time")).to_have_count(3)
+    page.wait_for_timeout(200)
+    expect(charts(page).locator("time")).to_have_count(3)  # still there after lifting the finger
+    page.get_by_role("button", name="Holyrood").tap()
+    expect(charts(page).locator("time")).to_have_count(0)
+
+
+def test_the_latest_reading_is_always_the_last_point(site):
+    """On the hour, a new group starts before any reading has come in for it."""
+    site.buoy("st-johns")["last_reading_at"] = "2026-12-12T03:30:00Z"
+    site.changes["st-johns"] = lambda point, number: (
+        point["time"] >= "2026-12-12T04:00:00Z" and empty(point)
+    )
+    page = site.open()
+    page.get_by_role("button", name="3 days").click()
+    expect(page.get_by_text("Highest in each hour", exact=True)).to_be_visible()
+    page.get_by_text("Show as a table").click()
+    rows = page.get_by_role("table", name="Readings").locator("tbody").get_by_role("row")
+    expect(rows.nth(0)).to_contain_text("Sat 12 Dec, 12:00 a.m.")
+    expect(rows.nth(1)).to_contain_text("11:30 p.m. to 12:30 a.m.")
+    assert line_pieces(page, "wave_height_m") == 1
 
 
 def test_charts_can_be_read_as_a_table(site):

@@ -36,7 +36,10 @@ def describe(
             .removesuffix(".") + ".",
         )
 
-    if state == Level.UNKNOWN:
+    newest = reading_level(latest)
+    if state == Level.UNKNOWN and newest >= Level.ROUGH:
+        headline = f"Possibly {LEVEL_WORDS[newest].lower()} {buoy.place}"
+    elif state == Level.UNKNOWN:
         headline = f"No full reading from {buoy.name}"
     else:
         headline = f"{LEVEL_WORDS[state]} {buoy.place}"

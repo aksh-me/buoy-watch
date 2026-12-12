@@ -78,10 +78,18 @@ ST_JOHNS, HOLYROOD, MAMKA, RED_ISLAND = BUOYS
         ),
         (
             ST_JOHNS,
-            Level.SETTLED,
+            Level.UNKNOWN,
             {"wave": 1.0, "wind": 24.8, "wind_gust_ms": 33.2},
-            "Settled off St. John's",
+            "Possibly very rough off St. John's",
             "Wind is 89 km/h, gusting to 120. Waves are 1.0 m. The newest reading is rougher, "
+            "and we're waiting for the next one to confirm it.",
+        ),
+        (
+            HOLYROOD,
+            Level.UNKNOWN,
+            {"wave": 2.6, "wind": None},
+            "Possibly rough at Holyrood",
+            "Waves are 2.6 m. There is no wind reading. The newest reading is rougher, "
             "and we're waiting for the next one to confirm it.",
         ),
         (
