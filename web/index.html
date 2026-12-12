@@ -2,7 +2,88 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <title>Buoy Watch NL</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Buoy Watch NL: live sea conditions around Newfoundland</title>
+    <meta name="description" content="Live wind, waves and temperature from ocean buoys around Newfoundland, in plain words.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6e99'/%3E%3Cpath d='M16 6l5 11H11z' fill='%23fff'/%3E%3Cpath d='M5 22c3.7-3.6 7.3-3.6 11 0s7.3 3.6 11 0' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="js/main.js"></script>
   </head>
-  <body></body>
+  <body>
+    <header>
+      <div class="wrap">
+        <strong>Buoy Watch NL</strong>
+        <nav aria-label="Main">
+          <a href="#conditions">Conditions</a>
+          <a href="#about">About the data</a>
+        </nav>
+        <span id="measured"></span>
+      </div>
+    </header>
+
+    <div id="warning" role="status"></div>
+    <div id="notice" role="status"></div>
+
+    <main class="wrap">
+      <section id="conditions">
+        <div class="lead" aria-live="polite">
+          <h1 id="headline">Loading the latest readings</h1>
+          <p id="sentence"></p>
+          <button id="retry" type="button" hidden>Try again</button>
+        </div>
+
+        <!-- The roles look doubled, but phones show this table as a list,
+             and without them screen readers would stop calling it a table. -->
+        <table id="buoys" role="table" aria-label="All buoys">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">Buoy</th>
+              <th role="columnheader" scope="col">Sea state</th>
+              <th role="columnheader" scope="col">Waves</th>
+              <th role="columnheader" scope="col">Wind</th>
+              <th role="columnheader" scope="col">Water</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup"></tbody>
+        </table>
+        <noscript><p>This page needs JavaScript to show the readings.</p></noscript>
+      </section>
+
+      <section id="about">
+        <h2>About the data</h2>
+        <div class="about">
+          <div>
+            <h3>What the words mean</h3>
+            <dl id="meanings">
+              <div data-level="settled"><dt>Settled</dt><dd>Waves are under 2.5&nbsp;m and the wind is under 37&nbsp;km/h.</dd></div>
+              <div data-level="rough"><dt>Rough</dt><dd>Waves are 2.5&nbsp;m or more, or the wind is 37&nbsp;km/h (20&nbsp;knots) or more.</dd></div>
+              <div data-level="very_rough"><dt>Very rough</dt><dd>Waves are 4&nbsp;m or more, or the wind is 63&nbsp;km/h (34&nbsp;knots) or more.</dd></div>
+              <div data-level="unknown"><dt>Unknown</dt><dd>The buoy is working, but its wave or wind reading is missing.</dd></div>
+              <div data-level="not_reporting"><dt>Not reporting</dt><dd>We checked, and the buoy has sent nothing new for over 4&nbsp;hours.</dd></div>
+              <div data-level="delayed"><dt>Updates delayed</dt><dd>We haven't been able to check the buoy lately, so the fault may be ours.</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3>Why these limits</h3>
+            <p>20 and 34&nbsp;knots are where Environment Canada's strong wind and gale warnings begin. 2.5 and 4&nbsp;metres are where the international sea state scale starts to call the sea rough and very rough.</p>
+            <p>Two readings within 3&nbsp;hours have to agree before we call the sea rough. Sensors sometimes send one false spike, and this keeps it from raising a warning. It also means a real storm shows up one reading later.</p>
+
+            <h3>What the numbers are</h3>
+            <p>Wave height is the typical wave: the average of the highest third. Some waves will be much taller. Wind is the average speed, and its arrow points where the wind is going.</p>
+
+            <h3>Where they come from</h3>
+            <p>The readings come from the Marine Institute, through <a href="https://www.smartatlantic.ca/">SmartAtlantic</a>, under the <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0 licence</a>. We check for new ones every 30&nbsp;minutes, remove impossible values and decide the sea state ourselves. They haven't reviewed this site.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p><strong>Not for navigation or safety decisions.</strong> Before going out on the water, check Environment Canada's <a href="https://weather.gc.ca/marine/region_e.html?mapID=14">marine forecast</a>.</p>
+        <p>Buoy data: Marine Institute, through SmartAtlantic (CC BY 4.0).</p>
+      </div>
+    </footer>
+  </body>
 </html>
