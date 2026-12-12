@@ -57,6 +57,16 @@ def test_never_settled_when_latest_is_incomplete():
     assert sea_state([reading(60, 1, 5), reading(30, 1, 5), reading(0, 1, None)]) == Level.UNKNOWN
 
 
+def test_settled_as_soon_as_a_missing_sensor_is_back():
+    readings = [reading(60, 1, None), reading(30, 1, None), reading(0, 1, 5)]
+    assert sea_state(readings) == Level.SETTLED
+
+
+def test_one_rough_reading_after_incomplete_ones_waits_for_a_second():
+    readings = [reading(60, 1, None), reading(30, 1, None), reading(0, 3, 5)]
+    assert sea_state(readings) == Level.UNKNOWN
+
+
 @pytest.mark.parametrize(
     "reading_age_h, check_age_h, expected",
     [
