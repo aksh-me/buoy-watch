@@ -1,5 +1,6 @@
 import { drawCharts } from "./chart.js";
 import { LEVELS, compass, kmh, localTime, sentenceEnd, since } from "./format.js";
+import { showMap } from "./map.js";
 
 const REFRESH_MS = 5 * 60 * 1000;
 const QUIET_MS = 4 * 60 * 60 * 1000; // the same 4 hours as in rules.py
@@ -79,7 +80,18 @@ function render() {
   // Rows are made once and then updated, so a refresh never steals the keyboard's place.
   if (!body.rows.length) body.append(...answer.buoys.map(newRow));
   for (const b of answer.buoys) updateRow(body.querySelector(`[data-buoy="${b.id}"]`), b);
+  $("map").hidden = false;
+  showMap($("map"), answer.buoys.map(mapLabel), state.selected, select);
   renderCharts();
+}
+
+function mapLabel(buoy) {
+  const level = levelOf(buoy);
+  const wave = isCurrent(buoy) ? buoy.latest.wave_height_m : null;
+  const waves = wave === null ? "" : `${wave.toFixed(1)} m`;
+  const content = [icon(level), buoy.name, element("span", { class: "waves" }, waves)];
+  const description = `${buoy.name}, ${LEVELS[level].word.toLowerCase()}${waves && `, waves ${waves}`}`;
+  return { ...buoy, content, description };
 }
 
 let history = null; // the chart answer we have, if any
@@ -157,6 +169,7 @@ function renderFailure() {
   $("sentence").textContent = "The problem may be on our side, or your connection may be down.";
   $("retry").hidden = false;
   $("buoys").hidden = true;
+  $("map").hidden = true;
   $("history").hidden = true;
 }
 

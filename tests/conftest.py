@@ -52,6 +52,7 @@ class Site:
         self.changes = {"red-island-shoal": lambda point, number: empty(point)}
         self.broken = set()  # buoys whose history fails to load
         self.held = {}  # buoys whose history waits until release()
+        self.map_library = None  # the script to send instead of MapLibre, if any
         self.problems = []
         page.on("pageerror", lambda error: self.problems.append(str(error)))
         page.route("**/*", self._answer)
@@ -66,7 +67,10 @@ class Site:
 
     def _answer(self, route):
         url = urlsplit(route.request.url)
-        if not route.request.url.startswith(self.ADDRESS):
+        if self.map_library and url.path.endswith("/maplibre-gl.js"):
+            headers = {"Access-Control-Allow-Origin": "*"}
+            route.fulfill(body=self.map_library, content_type="text/javascript", headers=headers)
+        elif not route.request.url.startswith(self.ADDRESS):
             route.abort()
         elif not url.path.startswith("/api/"):
             route.fulfill(path=self.WEB / (url.path.strip("/") or "index.html"))

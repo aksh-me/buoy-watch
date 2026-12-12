@@ -61,7 +61,11 @@ nav a:hover { color: var(--ink); text-decoration: underline; }
 
 /* --- conditions --- */
 
-#conditions { padding-block: 2.4rem 3rem; max-width: 46rem; }
+#conditions { display: grid; gap: 1.75rem 2.75rem; padding-block: 2.4rem 3rem; }
+#conditions > * { min-width: 0; }
+@media (min-width: 70rem) {
+  #conditions { grid-template-columns: 1.15fr 1fr; }
+}
 /* Room for the longest words, so the table doesn't jump when the buoy changes. */
 .lead { min-height: 10rem; }
 h1 { font-size: clamp(2rem, 3.4vw + 0.8rem, 2.75rem); line-height: 1.08; letter-spacing: -0.028em; text-wrap: balance; }
@@ -81,6 +85,7 @@ th:last-child, td:last-child { padding-right: 0.6rem; }
 #buoys tbody tr.selected { background: var(--tint); }
 td button { font-weight: 600; }
 td small { display: block; color: var(--muted); font-size: 0.85rem; }
+td[colspan] { white-space: normal; }
 .none { color: var(--muted); }
 
 .icon { display: inline-flex; flex: none; width: 0.85rem; height: 0.85rem; }
@@ -91,6 +96,27 @@ td small { display: block; color: var(--muted); font-size: 0.85rem; }
 .silent { color: var(--silent); }
 .level { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; }
 .arrow svg { display: inline; width: 0.85rem; height: 0.85rem; margin-left: 0.35rem; vertical-align: -0.1em; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* --- map --- */
+
+#map { min-height: 21rem; border-radius: 10px; overflow: hidden; background: #c3dbe7; }
+#map:not(.maplibregl-map) { display: grid; place-items: center; background: var(--tint); color: var(--muted); }
+#map[hidden] { display: none; }
+/* The id is needed because MapLibre's own styles load after these. */
+#map.maplibregl-map { font: 500 0.85rem/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
+.pin { display: flex; flex-direction: column; align-items: center; font-size: 0.85rem; font-weight: 600; }
+.pin > span { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.6rem 0.3rem 0.5rem; border: 1px solid #b9c7d0; border-radius: 7px; background: #fff; box-shadow: 0 2px 7px rgb(15 40 55 / 0.2); white-space: nowrap; }
+#map .maplibregl-ctrl-attrib { font-size: 0.7rem; }
+.pin .waves:empty { display: none; }
+.pin[aria-pressed="true"] { z-index: 1; }
+.pin[aria-pressed="true"] > span { border-color: var(--ink); background: var(--ink); color: #fff; }
+.pin[aria-pressed="true"] .icon { color: inherit; }
+/* The point itself, with a short line to its label. */
+.pin i { width: 9px; height: 23px; background: radial-gradient(circle at 50% calc(100% - 4.5px), var(--ink) 4.5px, transparent 5px), linear-gradient(var(--ink), var(--ink)) center / 1px 100% no-repeat; }
+.pin.top { flex-direction: column-reverse; }
+.pin.top i { rotate: 180deg; }
+.pin.right { flex-direction: row; }
+.pin.right i { width: 19px; height: 9px; background: radial-gradient(circle at calc(100% - 4.5px) 50%, var(--ink) 4.5px, transparent 5px), linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat; }
 
 /* --- charts --- */
 
@@ -157,6 +183,7 @@ footer strong { color: var(--ink); }
   figcaption > strong { margin-right: auto; }
   .readout { display: contents; }
   .readout time { order: 1; width: 100%; }
+  .pin .waves { display: none; } /* the list above has the numbers */
   .ranges { margin-left: 0; width: 100%; }
   .ranges button { flex: 1; padding-inline: 0.25rem; }
   #buoys, #buoys tbody { display: block; }

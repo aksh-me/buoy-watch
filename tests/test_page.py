@@ -372,3 +372,123 @@ def test_pointing_never_moves_the_chart_on_a_phone(site):
         plot(page, title).hover()
         expect(charts(page).locator("time")).to_have_count(3)
         assert plot(page, title).evaluate("e => e.getBoundingClientRect().top + scrollY") == before
+
+
+# --- map ---
+
+# Just enough of MapLibre to put our labels on the page. The real one needs the internet.
+FAKE_MAPLIBRE = """
+window.maplibregl = {
+  Map: class {
+    constructor(options) {
+      this.options = options;
+      this.event = window.mapEvents?.shift() ?? "style.load"; // what happens to this map
+      window.fakeMap = this;
+    }
+    once(event, then) { if (event === this.event) then({}); }
+    getStyle() { return { layers: [] }; }
+    addControl() {}
+    remove() { this.options.container.replaceChildren(); }
+  },
+  NavigationControl: class {},
+  Marker: class {
+    constructor({ element }) { this.element = element; }
+    setLngLat() { return this; }
+    addTo(map) { map.options.container.append(this.element); return this; }
+  },
+};
+"""
+
+
+def map_label(page, name):
+    return page.locator("#map").get_by_role("button", name=name)
+
+
+def test_the_page_works_without_the_map(site):
+    page = site.open()
+    expect(page.locator("#map")).to_have_text("The map couldn't load.")
+    page.locator("#buoys").get_by_role("button", name="Holyrood").click()
+    expect(page.get_by_role("heading", name="Readings from Holyrood")).to_be_visible()
+
+
+def test_a_changed_map_library_is_never_run(site):
+    site.map_library = "window.tampered = true"
+    page = site.open()
+    expect(page.locator("#map")).to_have_text("The map couldn't load.")
+    assert page.evaluate("window.tampered") is None
+
+
+def test_a_map_without_its_style_says_so(site):
+    site.page.add_init_script(FAKE_MAPLIBRE + "window.mapEvents = ['error', 'error'];")
+    page = site.open()
+    expect(page.locator("#map")).to_have_text("The map couldn't load.")
+
+
+def test_a_map_that_never_answers_says_so(site):
+    site.page.add_init_script(FAKE_MAPLIBRE + "window.mapEvents = ['never', 'never'];")
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    for _ in range(2):  # it tries twice
+        page.clock.run_for(20_000)
+    expect(page.locator("#map")).to_have_text("The map couldn't load.")
+
+
+def test_the_map_recovers_when_graphics_reset(site):
+    site.page.add_init_script(FAKE_MAPLIBRE + "window.mapEvents = ['webglcontextlost'];")
+    page = site.open()
+    expect(page.locator("#map").get_by_role("button")).to_have_count(4)
+
+
+def test_every_buoy_has_a_map_label(site):
+    site.page.add_init_script(FAKE_MAPLIBRE)
+    page = site.open()
+    expect(page.locator("#map").get_by_role("button")).to_have_count(4)
+    st_johns = map_label(page, "St. John's, rough, waves 3.7 m")
+    expect(st_johns).to_have_attribute("aria-pressed", "true")
+    expect(st_johns).to_contain_text("3.7 m")
+    silent = map_label(page, "Red Island Shoal, not reporting")
+    assert not re.search(r"\d", silent.inner_text() + silent.get_attribute("aria-label"))
+
+
+def test_picking_a_map_label_selects_that_buoy(site):
+    site.page.add_init_script(FAKE_MAPLIBRE)
+    page = site.open()
+    label = map_label(page, "MAMKA")
+    label.focus()
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("heading", name="Readings from MAMKA")).to_be_visible()
+    expect(label).to_have_attribute("aria-pressed", "true")
+    expect(label).to_be_focused()
+    expect(map_label(page, "St. John's")).to_have_attribute("aria-pressed", "false")
+
+
+def test_map_labels_drop_numbers_that_became_too_old(site):
+    site.page.add_init_script(FAKE_MAPLIBRE)
+    page = site.open()
+    expect(map_label(page, "St. John's")).to_contain_text("3.7 m")
+    site.api_works = False
+    page.clock.run_for(5 * 60 * 60 * 1000)
+    expect(map_label(page, "St. John's, updates delayed")).to_be_visible()
+    expect(map_label(page, "St. John's")).not_to_contain_text("3.7")
+
+
+def test_scrolling_the_page_never_moves_the_map(site):
+    site.page.add_init_script(FAKE_MAPLIBRE)
+    page = site.open()
+    expect(page.locator("#map").get_by_role("button")).to_have_count(4)
+    assert page.evaluate("fakeMap.options.scrollZoom") is False
+    assert page.evaluate("fakeMap.options.cooperativeGestures") is True  # touch needs two fingers
+
+
+@pytest.mark.parametrize("width", [1000, 1120, 1280])
+def test_the_table_fits_beside_the_map(site, width):
+    site.page.set_viewport_size({"width": width, "height": 800})
+    page = site.open()
+    expect(row(page, "St. John's")).to_contain_text("3.7 m")
+    fits = "e => e.scrollWidth <= e.clientWidth"
+    column = page.locator("#conditions > div").first
+    assert column.evaluate(fits)
+    site.api_works = False
+    page.clock.run_for(5 * 60 * 60 * 1000)  # now every row has its longest words
+    expect(row(page, "St. John's")).to_contain_text("Updates delayed")
+    assert column.evaluate(fits)

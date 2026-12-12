@@ -27,26 +27,29 @@
 
     <main class="wrap">
       <section id="conditions">
-        <div class="lead" aria-live="polite">
-          <h1 id="headline">Loading the latest readings</h1>
-          <p id="sentence"></p>
-          <button id="retry" class="action" type="button" hidden>Try again</button>
-        </div>
+        <div>
+          <div class="lead" aria-live="polite">
+            <h1 id="headline">Loading the latest readings</h1>
+            <p id="sentence"></p>
+            <button id="retry" class="action" type="button" hidden>Try again</button>
+          </div>
 
-        <!-- The roles look doubled, but phones show this table as a list,
-             and without them screen readers would stop calling it a table. -->
-        <table id="buoys" role="table" aria-label="All buoys">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader" scope="col">Buoy</th>
-              <th role="columnheader" scope="col">Sea state</th>
-              <th role="columnheader" scope="col">Waves</th>
-              <th role="columnheader" scope="col">Wind</th>
-              <th role="columnheader" scope="col">Water</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup"></tbody>
-        </table>
+          <!-- The roles look doubled, but phones show this table as a list,
+               and without them screen readers would stop calling it a table. -->
+          <table id="buoys" role="table" aria-label="All buoys">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Buoy</th>
+                <th role="columnheader" scope="col">Sea state</th>
+                <th role="columnheader" scope="col">Waves</th>
+                <th role="columnheader" scope="col">Wind</th>
+                <th role="columnheader" scope="col">Water</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup"></tbody>
+          </table>
+        </div>
+        <div id="map"></div>
         <noscript><p>This page needs JavaScript to show the readings.</p></noscript>
       </section>
 
