@@ -85,7 +85,9 @@ export function drawCharts(root, data, buoy, current) {
   const figures = find("charts");
   if (!figures.children.length) {
     figures.append(...CHARTS.map(newFigure));
-    new ResizeObserver(() => drawLines(figures)).observe(figures);
+    new ResizeObserver(() => {
+      if (figures.clientWidth !== view.drawnWidth) drawLines(figures);
+    }).observe(figures);
   }
   drawLines(figures);
   fillTable(find("table").querySelector("table"), points);
@@ -166,6 +168,7 @@ function nearest(time) {
 function drawLines(figures) {
   const width = figures.clientWidth;
   if (!width) return; // hidden right now; the size watcher calls again once it shows
+  view.drawnWidth = width;
   view.width = width - MARGIN.left - MARGIN.right;
   view.figures = [...figures.children].map((figure, i) => drawFigure(figure, CHARTS[i], width));
   point(pointed);

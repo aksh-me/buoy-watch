@@ -345,6 +345,22 @@ def test_labels_fit_on_a_small_phone(site):
     assert page.evaluate("document.documentElement.scrollWidth") == 360
 
 
+def test_charts_are_drawn_only_once(site):
+    site.page.add_init_script("""
+      window.drawings = 0;
+      new MutationObserver((changes) => {
+        for (const { addedNodes } of changes)
+          for (const node of addedNodes) if (node.parentNode?.matches?.(".plot")) drawings++;
+      }).observe(document, { childList: true, subtree: true });
+    """)
+    page = site.open()
+    expect(charts(page)).to_have_count(3)
+    page.wait_for_timeout(500)
+    assert page.evaluate("drawings") == 3
+    page.set_viewport_size({"width": 700, "height": 800})
+    page.wait_for_function("drawings === 6")  # a new width does need a new drawing
+
+
 def test_side_labels_never_cover_the_lines_or_each_other(site):
     site.changes["st-johns"] = lambda point, number: point.update(
         air_temp_c=-3.0 if number < 20 else 0.2, water_temp_c=0.5
