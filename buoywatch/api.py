@@ -2,6 +2,7 @@
 
 import logging
 import os
+import secrets
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict
 
 from buoywatch import store
+from buoywatch.collect import run_once
 from buoywatch.models import BUOYS, Buoy
 from buoywatch.rules import Reporting, reporting, sea_state, updates_late
 from buoywatch.sentences import describe
@@ -109,7 +111,7 @@ async def set_caching(request: Request, call_next):
     response = await call_next(request)
     if request.url.path.startswith("/api/"):
         # Vercel may reuse a good answer for 5 minutes, which spares the database.
-        good = response.status_code == 200
+        good = request.method == "GET" and response.status_code == 200
         response.headers["Cache-Control"] = "public, s-maxage=300" if good else "no-store"
     return response
 
@@ -146,6 +148,19 @@ def readings(
         group_hours=group_hours,
         points=store.history(conn, buoy_id, range, now),
     )
+
+
+@app.post("/api/collect", include_in_schema=False)
+def collect(request: Request) -> dict[str, bool]:
+    """One round of the collector. Vercel's timer calls this, as set in vercel.json."""
+    secret = os.environ.get("CRON_SECRET")
+    given = request.headers.get("Authorization", "")
+    # compare_digest takes equally long for every wrong guess, so timing gives no hints.
+    if not secret or not secrets.compare_digest(given.encode(), f"Bearer {secret}".encode()):
+        raise HTTPException(401, "Only the timer can do this.")
+    if not run_once(os.environ["DATABASE_URL"]):
+        raise HTTPException(503, "No buoy could be checked.")
+    return {"ok": True}
 
 
 def _buoy_now(

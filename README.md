@@ -31,13 +31,13 @@ I also wanted to work with real data that keeps arriving and has real faults, no
 
 ```mermaid
 flowchart LR
-  B["Ocean buoys<br/>SmartAtlantic"] -->|"new readings"| C["Collector<br/>Python, on GitHub Actions"]
+  B["Ocean buoys<br/>SmartAtlantic"] -->|"new readings"| C["Collector<br/>Python, on Vercel"]
   C -->|"checks them, then saves"| D[("PostgreSQL<br/>Neon")]
   D -->|"readings"| A["API<br/>FastAPI, on Vercel"]
   A -->|"sea state and sentences"| P["Page<br/>HTML, CSS, JavaScript"]
 ```
 
-1. Twice an hour, GitHub Actions runs the **collector**. It asks for at least the last 48 hours from each buoy, throws away impossible values, and saves the rest. If it has been off for a week, it fetches the whole week.
+1. Twice an hour, Vercel's timer starts the **collector**. It asks for at least the last 48 hours from each buoy, throws away impossible values, and saves the rest. If it has been off for a week, it fetches the whole week.
 2. The **API** works out the sea state from the saved readings and writes the sentences.
 3. The **page** shows them. It never talks to the buoys' server, so a slow buoy server can't slow the page down.
 
@@ -81,12 +81,16 @@ With single readings, the red warning would have switched on **156 times** in a 
 
 If our own collector stops, every buoy would look silent. So each check is recorded, even when it finds nothing. "Not reporting" appears only when we checked and found nothing new. Otherwise the page says "Updates delayed", because the fault may be ours.
 
+### The timer that rarely ran
+
+At first, GitHub Actions started the collector. I asked for a run every 30 minutes, then measured what happened. In a week it ran **19 times instead of about 330**, with waits of up to 21 hours. No readings were lost, because every run asks for at least the last 48 hours. But the page was often out of date, and said so. Now Vercel's own timer starts the collector, through an address that only answers to a secret key.
+
 ## Limits
 
 - It shows what was measured, not a forecast.
 - Four buoys can't describe the whole coast. The sea can be very different a few kilometres away.
-- GitHub's timer is free but not exact, and runs can start late. The page shows when each reading was measured, and says so when updates are running late.
-- GitHub switches timers off after 60 days without changes to a repo. Each run asks GitHub to keep this one on. If it ever stops, open **Actions → collect** and press **Enable workflow**.
+- Vercel's timer is free but new (still in beta), and a run can start up to 15 minutes late. The page shows when each reading was measured, and says so when updates are running late.
+- GitHub Actions runs the same collector as a backup, a few times a day. To load new readings by hand, open **Actions → collect** and press **Run workflow**.
 - The free database has 100 computing hours a month. If the site became very busy, it could run out until the next month.
 
 ## Run it locally

@@ -1,7 +1,7 @@
 name: collect
 on:
   schedule:
-    - cron: "13,43 * * * *" # twice an hour, away from the busy top of the hour
+    - cron: "13,43 * * * *" # the backup for Vercel's timer; GitHub runs it only a few times a day
   workflow_dispatch: # a button to run it by hand
 
 permissions:

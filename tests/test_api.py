@@ -1,5 +1,7 @@
+import json
 import logging
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -150,3 +152,50 @@ def test_only_good_answers_are_cached(api):
 def test_the_page_and_the_docs(client):
     assert "Buoy Watch NL" in client.get("/").text
     assert client.get("/docs").status_code == 200
+
+
+# --- the address Vercel's timer calls ---
+
+VERCEL = Path(__file__).parent.parent / "vercel.json"
+TIMER = json.loads(VERCEL.read_text())["schedules"]["collect"]
+SECRET = "made-up-secret-for-tests"
+
+
+@pytest.fixture
+def rounds(monkeypatch):
+    """Stands in for the collector, so no test can reach the real buoys."""
+    asked = []
+    monkeypatch.setattr("buoywatch.api.run_once", lambda url: asked.append(url) or True)
+    monkeypatch.setenv("DATABASE_URL", "the-database")
+    monkeypatch.setenv("CRON_SECRET", SECRET)
+    return asked
+
+
+def test_the_timer_runs_the_collector(client, rounds):
+    answer = client.post(TIMER["path"], headers={"Authorization": f"Bearer {SECRET}"})
+    assert answer.status_code == 200
+    assert answer.headers["cache-control"] == "no-store"
+    assert rounds == ["the-database"]
+
+
+@pytest.mark.parametrize("given", [None, "", "Bearer ", "Bearer wrong", SECRET, "Bearer é"])
+def test_strangers_cannot_run_the_collector(client, rounds, given):
+    headers = {} if given is None else {"Authorization": given.encode()}
+    assert client.post(TIMER["path"], headers=headers).status_code == 401
+    assert rounds == []
+
+
+@pytest.mark.parametrize("secret", [None, ""])
+def test_nobody_can_run_the_collector_when_no_secret_is_set(client, rounds, monkeypatch, secret):
+    monkeypatch.delenv("CRON_SECRET")
+    if secret is not None:
+        monkeypatch.setenv("CRON_SECRET", secret)
+    for given in ("Bearer ", "Bearer None"):
+        assert client.post(TIMER["path"], headers={"Authorization": given}).status_code == 401
+    assert rounds == []
+
+
+def test_a_failed_round_is_reported_to_the_timer(client, rounds, monkeypatch):
+    monkeypatch.setattr("buoywatch.api.run_once", lambda url: False)
+    answer = client.post(TIMER["path"], headers={"Authorization": f"Bearer {SECRET}"})
+    assert answer.status_code == 503
