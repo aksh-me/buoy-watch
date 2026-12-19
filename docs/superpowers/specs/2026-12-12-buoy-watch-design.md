@@ -207,10 +207,11 @@ Plain HTML, CSS and JavaScript with no build step. Charts are drawn as SVG by ou
 **Locally:** `docker compose up` starts PostgreSQL, the collector (once at the start, then every 30 minutes) and the site at `http://localhost:8000`. No accounts or keys. The first start loads 12 months of history.
 
 **Live:**
+- **Vercel's timer, collector (added 19 December 2026):** every 30 minutes, set in `vercel.json`. It calls `POST /api/collect`, which needs the secret `CRON_SECRET`. GitHub's timer ran only 19 times in a week, so it is now the backup.
 - **GitHub Actions, collector:** every 30 minutes, away from the top of the hour, plus a manual button. Only one run at a time. GitHub switches off timers in public repos after 60 days without activity, so the workflow also re-enables itself through GitHub's API. We can't wait 60 days to see that work, so the proof during the build is that the call succeeds. The README also says how to switch it back on by hand, and the site's "running late" notice shows visitors if it ever stops.
 - **GitHub Actions, checks:** on every pull request: style check, all tests against a real PostgreSQL, and building and starting the Docker setup.
 - **Vercel** redeploys on every merge to `main`.
-- **Secrets:** only the database address, as `DATABASE_URL`, kept in GitHub's and Vercel's settings. Aksh types it there. The repo has an `.env.example` with no real values.
+- **Secrets:** the database address, as `DATABASE_URL`, kept in GitHub's and Vercel's settings, and the timer's key, as `CRON_SECRET`, in Vercel's. Aksh types them there. The repo has an `.env.example` with no real values.
 
 ## Testing
 
